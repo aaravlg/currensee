@@ -279,14 +279,6 @@
 <h1 id="app-title">CurrenSee Cloud</h1>
 <p class="subtitle">Point the camera at a note, then tap Scan</p>
 
-<div class="config-banner">
-  <div class="config-status">
-    <span class="status-dot" id="key-dot"></span>
-    <span id="model-status-text">Checking API configuration…</span>
-  </div>
-  <a href="settings.html?return=cloud_currensee.html" class="config-link">API Settings →</a>
-</div>
-
 <div id="camera-wrap">
   <div id="webcam-container">
     <video id="webcam-video" autoplay playsinline muted></video>
@@ -316,6 +308,14 @@
   </div>
 </footer>
 
+<br> <br>
+<div class="config-banner">
+  <div class="config-status">
+    <span class="status-dot" id="key-dot"></span>
+    <span id="model-status-text">Checking API configuration…</span>
+  </div>
+  <a href="settings.html?return=cloud_currensee.html" class="config-link">API Settings →</a>
+</div>
 <script>
 const CONFIDENCE_THRESHOLD = 0.75;
 const VALID_CLASSES = ["10", "20", "50", "100", "200", "500", "invalid"];
