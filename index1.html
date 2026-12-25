@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CurrenSee - Gemini API Edition</title>
+<style>
+  :root {
+    --bg: #0d0f14;
+    --card: #171a21;
+    --card2: #1d212a;
+    --accent: #7c6dfb;
+    --accent2: #34d8c8;
+    --accent-soft: #7c6dfb2b;
+    --text: #f4f4f6;
+    --muted: #9a9ea6;
+    --good: #3ddc97;
+    --warn: #ffb84d;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: 'Segoe UI', -apple-system, Roboto, Arial, sans-serif;
+    background:
+      radial-gradient(circle at 15% 5%, #7c6dfb22, transparent 40%),
+      radial-gradient(circle at 85% 95%, #34d8c822, transparent 40%),
+      var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 30px 16px 50px;
+  }
+  .logo-badge {
+    width: 56px; height: 56px;
+    border-radius: 16px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.5rem;
+    margin-bottom: 12px;
+    box-shadow: 0 8px 24px var(--accent-soft);
+  }
+  h1 {
+    font-size: 1.65rem;
+    font-weight: 800;
+    margin: 0 0 4px;
+    text-align: center;
+    background: linear-gradient(90deg, var(--accent2), var(--accent));
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    letter-spacing: -0.01em;
+  }
+  p.subtitle {
+    color: var(--muted);
+    font-size: 0.9rem;
+    margin: 0 0 22px;
+    text-align: center;
+  }
+
+  /* Subtle collapsible Gemini API Key Setup Panel */
+  #api-box {
+    width: 100%;
+    max-width: 420px;
+    background: linear-gradient(160deg, var(--card), var(--card2));
+    border: 1px solid #2a2e37;
+    border-radius: 16px;
+    padding: 12px 14px;
+    margin-bottom: 16px;
+    box-shadow: 0 10px 28px rgba(0,0,0,0.25);
+  }
+  .api-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.8rem;
+    color: var(--muted);
+    cursor: pointer;
+    user-select: none;
+  }
+  .api-header strong {
+    color: var(--accent2);
+  }
+  .api-body {
+    margin-top: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .api-body.hidden {
+    display: none;
+  }
+  .api-row {
+    display: flex;
+    gap: 8px;
+  }
+  .api-input, .api-select {
+    flex: 1;
+    background: #101218;
+    border: 1px solid #2a2e37;
+    border-radius: 10px;
+    padding: 9px 11px;
+    color: var(--text);
+    font-size: 0.82rem;
+    outline: none;
+  }
+  .api-input:focus, .api-select:focus {
+    border-color: var(--accent);
+  }
+  .api-save-btn {
+    background: rgba(124, 109, 251, 0.2);
+    border: 1px solid var(--accent);
+    color: var(--text);
+    border-radius: 10px;
+    padding: 8px 13px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .api-save-btn:hover {
+    background: var(--accent);
+    color: #0d0f14;
+  }
+
+  #camera-wrap {
+    position: relative;
+    width: 100%;
+    max-width: 420px;
+    aspect-ratio: 1 / 1;
+    background: #000;
+    border-radius: 24px;
+    overflow: hidden;
+    box-shadow: 0 0 0 2px var(--accent-soft), 0 20px 50px rgba(0,0,0,0.45);
+    border: 1px solid #2a2e37;
+  }
+  #webcam-container {
+    width: 100%;
+    height: 100%;
+  }
+  #webcam-container video {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: cover;
+    display: block;
+  }
+  #scan-btn {
+    margin-top: 22px;
+    width: 100%;
+    max-width: 420px;
+    padding: 18px;
+    font-size: 1.05rem;
+    font-weight: 700;
+    border: none;
+    border-radius: 16px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    color: #0d0f14;
+    cursor: pointer;
+    box-shadow: 0 10px 30px var(--accent-soft);
+    transition: transform 0.1s ease, opacity 0.2s ease;
+  }
+  #scan-btn:active { transform: scale(0.97); }
+  #scan-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+    box-shadow: none;
+    background: #2a2e37;
+    color: var(--muted);
+  }
+  #result-card {
+    margin-top: 20px;
+    width: 100%;
+    max-width: 420px;
+    background: linear-gradient(160deg, var(--card), var(--card2));
+    border: 1px solid #2a2e37;
+    border-radius: 18px;
+    padding: 20px 22px;
+    min-height: 60px;
+    box-shadow: 0 15px 40px rgba(0,0,0,0.3);
+  }
+  #result-label {
+    font-size: 1.6rem;
+    font-weight: 800;
+    background: linear-gradient(90deg, #fff, #cfd0ff);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  #result-conf {
+    color: var(--muted);
+    font-size: 0.85rem;
+    margin-top: 4px;
+  }
+  #status {
+    color: var(--muted);
+    font-size: 0.85rem;
+    margin-top: 12px;
+    text-align: center;
+    min-height: 18px;
+  }
+  .bar-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 8px;
+    font-size: 0.75rem;
+    color: var(--muted);
+  }
+  .bar-track {
+    flex: 1;
+    height: 7px;
+    background: #12141a;
+    border-radius: 4px;
+    overflow: hidden;
+    border: 1px solid #2a2e37;
+  }
+  .bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    transition: width 0.4s ease;
+  }
+  footer {
+    margin-top: 32px;
+    font-size: 0.78rem;
+    color: var(--muted);
+    text-align: center;
+  }
+  footer a {
+    color: var(--accent2);
+    text-decoration: none;
+    font-weight: 600;
+  }
+  footer a:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+
+<div class="logo-badge">
+  <svg width="28" height="28" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path d="M 10 17 V 13 C 10 11.3 11.3 10 13 10 H 17" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M 31 10 H 35 C 36.7 10 38 11.3 38 13 V 17" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M 38 31 V 35 C 38 36.7 36.7 38 35 38 H 31" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M 17 38 H 13 C 11.3 38 10 36.7 10 35 V 31" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M 18 16.5 H 30" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round"/>
+    <path d="M 18 21.5 H 28.5" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round"/>
+    <path d="M 21.5 16.5 V 21.5 C 26.5 21.5 26.5 27.5 21.5 27.5" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M 21.5 27.5 L 28.5 34" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round"/>
+  </svg>
+</div>
+<h1 id="app-title">Currency Note Identifier</h1>
+<p class="subtitle">Point the camera at a note, then tap Scan</p>
+
+<!-- Collapsible Google AI Studio API Key & Model Config -->
+<div id="api-box">
+  <div class="api-header" id="api-toggle">
+    <span><strong>Gemini API Studio</strong> • <span id="key-badge">Enter API Key</span></span>
+    <span id="toggle-arrow">▾</span>
+  </div>
+  <div class="api-body" id="api-body">
+    <div class="api-row">
+      <input type="password" id="api-key-input" class="api-input" placeholder="Paste Google AI Studio API Key (AIza...)" autocomplete="off">
+      <button id="save-key-btn" class="api-save-btn">Save</button>
+    </div>
+    <div class="api-row">
+      <select id="model-select" class="api-select" aria-label="Gemini Model">
+        <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Fastest / Low Latency)</option>
+        <option value="gemini-3.8-flash">gemini-3.8-flash (Balanced Flash)</option>
+        <option value="gemini-helium">gemini-helium (High Precision Multimodal)</option>
+      </select>
+    </div>
+  </div>
+</div>
+
+<div id="camera-wrap">
+  <div id="webcam-container">
+    <video id="webcam-video" autoplay playsinline muted></video>
+  </div>
+</div>
+
+<button id="scan-btn" disabled>Starting camera…</button>
+
+<div id="result-card">
+  <div id="result-label">—</div>
+  <div id="result-conf"></div>
+  <div id="all-bars"></div>
+</div>
+
+<div id="status"></div>
+
+<footer>
+  Powered by Google AI Studio Gemini Vision • Strict JSON Schema<br>
+  <a id="present-link" href="presentation.html" style="color:var(--accent); text-decoration:none;">How it works →</a>
+</footer>
+
+<script>
+// ---- CONFIGURE THIS ----
+// Optional: paste your Google AI Studio key directly here for quick testing,
+// OR enter it in the top UI box (saved privately in browser localStorage).
+// Avoid committing a real API key to a public GitHub repository.
+const DEFAULT_GEMINI_API_KEY = "";
+const PROJECT_NAME = "CurrenSee";
+const CONFIDENCE_THRESHOLD = 0.75; // below this, ask user to try again
+const VALID_CLASSES = ["10", "20", "50", "100", "200", "500", "invalid"];
+// -------------------------
+
+// Strict, anti-hallucination system instruction for visually impaired currency safety
+const SYSTEM_INSTRUCTION = `You are a safety-critical Indian Rupee (INR) banknote denomination classifier assisting visually impaired users.
+Your job is to inspect a single camera frame and classify the single most prominent, clearly visible genuine-looking Indian currency banknote into EXACTLY ONE of these allowed labels:
+"10", "20", "50", "100", "200", "500", or "invalid".
+
+STRICT ANTI-HALLUCINATION & VISUAL EVIDENCE RULES:
+1. NEVER GUESS OR EXTRAPOLATE: Do not infer a denomination from partial color alone if numerals, RBI / भारतीय रिज़र्व बैंक lettering, or defining banknote motifs are out of frame, motion-blurred, overexposed, or too dark.
+2. WHEN TO RETURN "invalid":
+   - No Indian Rupee banknote is present (empty table, hand, face, wall, phone screen, random paper, receipt, foreign currency, or coin).
+   - Play money / "Children Bank of India" / specimen / photocopy / toy notes are shown.
+   - Multiple different denominations overlap equally so there is no single unambiguous primary note.
+   - The note is so folded, occluded, or blurry that the denomination numeral cannot be verified directly from visual evidence in the image.
+3. VISUAL VERIFICATION CHECKLIST (require clear visual confirmation):
+   - "10": Printed numeral "10" / "₹10" (chocolate brown new series or orange-violet older RBI ₹10 series).
+   - "20": Printed numeral "20" / "₹20" (greenish-yellow new series or reddish-orange older RBI ₹20 series).
+   - "50": Printed numeral "50" / "₹50" (fluorescent blue new series or purple-pink older RBI ₹50 series).
+   - "100": Printed numeral "100" / "₹100" (lavender new series or blue-green older RBI ₹100 series).
+   - "200": Printed numeral "200" / "₹200" (bright yellow / orange-yellow RBI series).
+   - "500": Printed numeral "500" / "₹500" (stone grey RBI series with Red Fort reverse).
+   - Any discontinued note (such as ₹1000 or ₹2000) or ₹1 / ₹2 / ₹5 note outside the supported 6 denominations MUST be classified as "invalid" with reason noting unsupported/withdrawn denomination.
+4. CALIBRATED CONFIDENCE & PROBABILITY BARS:
+   - Set "confidence" between 0.0 and 1.0 reflecting strict visual certainty of "label".
+   - If the denomination numeral is partially obscured or blurry, either choose "invalid" OR keep "confidence" below 0.70 so the app safely asks the user to rescan.
+   - Provide "probabilities" for all 7 classes ("10", "20", "50", "100", "200", "500", "invalid") as numbers between 0.0 and 1.0 that sum to approximately 1.0, where probabilities[label] equals confidence.`;
+
+// Structured JSON Schema enforced by Gemini API decoding
+const RESPONSE_SCHEMA = {
+  type: "OBJECT",
+  properties: {
+    visual_evidence: {
+      type: "STRING",
+      description: "Brief factual note of what numerals, text, or objects are directly visible in the frame."
+    },
+    is_valid_single_inr_note: {
+      type: "BOOLEAN",
+      description: "True ONLY if a single genuine-looking supported Indian Rupee note (10, 20, 50, 100, 200, or 500) is clearly readable."
+    },
+    label: {
+      type: "STRING",
+      enum: VALID_CLASSES,
+      description: "Exact classification label."
+    },
+    confidence: {
+      type: "NUMBER",
+      description: "Calibrated confidence between 0.0 and 1.0 for the chosen label."
+    },
+    probabilities: {
+      type: "OBJECT",
+      properties: {
+        "10": { type: "NUMBER" },
+        "20": { type: "NUMBER" },
+        "50": { type: "NUMBER" },
+        "100": { type: "NUMBER" },
+        "200": { type: "NUMBER" },
+        "500": { type: "NUMBER" },
+        "invalid": { type: "NUMBER" }
+      },
+      required: ["10", "20", "50", "100", "200", "500", "invalid"]
+    }
+  },
+  required: ["visual_evidence", "is_valid_single_inr_note", "label", "confidence", "probabilities"]
+};
+
+const videoEl = document.getElementById("webcam-video");
+const scanBtn = document.getElementById("scan-btn");
+const resultLabel = document.getElementById("result-label");
+const resultConf = document.getElementById("result-conf");
+const allBars = document.getElementById("all-bars");
+const statusEl = document.getElementById("status");
+
+const apiToggle = document.getElementById("api-toggle");
+const apiBody = document.getElementById("api-body");
+const toggleArrow = document.getElementById("toggle-arrow");
+const apiKeyInput = document.getElementById("api-key-input");
+const saveKeyBtn = document.getElementById("save-key-btn");
+const keyBadge = document.getElementById("key-badge");
+const modelSelect = document.getElementById("model-select");
+
+const captureCanvas = document.createElement("canvas");
+let isScanning = false;
+let cameraReady = false;
+let voices = [];
+
+function loadVoices() {
+  voices = window.speechSynthesis.getVoices();
+}
+if ("speechSynthesis" in window) {
+  window.speechSynthesis.onvoiceschanged = loadVoices;
+  loadVoices();
+}
+
+function getApiKey() {
+  return (apiKeyInput.value.trim() || localStorage.getItem("currensee_gemini_key") || DEFAULT_GEMINI_API_KEY).trim();
+}
+
+function updateKeyUI() {
+  const key = getApiKey();
+  if (key) {
+    const masked = key.slice(0, 6) + "••••" + key.slice(-3);
+    keyBadge.textContent = "Key ready (" + masked + ")";
+    keyBadge.style.color = "var(--good)";
+  } else {
+    keyBadge.textContent = "API key required";
+    keyBadge.style.color = "var(--warn)";
+  }
+  updateScanButtonState();
+}
+
+function updateScanButtonState() {
+  if (!cameraReady) {
+    scanBtn.disabled = true;
+    scanBtn.textContent = "Starting camera…";
+    return;
+  }
+  if (!getApiKey()) {
+    scanBtn.disabled = true;
+    scanBtn.textContent = "Enter Gemini API Key Above";
+    return;
+  }
+  if (!isScanning) {
+    scanBtn.disabled = false;
+    scanBtn.textContent = "Scan Note";
+  }
+}
+
+apiToggle.addEventListener("click", () => {
+  const hidden = apiBody.classList.toggle("hidden");
+  toggleArrow.textContent = hidden ? "▸" : "▾";
+});
+
+saveKeyBtn.addEventListener("click", () => {
+  const val = apiKeyInput.value.trim();
+  if (val) {
+    localStorage.setItem("currensee_gemini_key", val);
+    apiBody.classList.add("hidden");
+    toggleArrow.textContent = "▸";
+    statusEl.textContent = "API key saved locally in browser";
+  } else {
+    localStorage.removeItem("currensee_gemini_key");
+    statusEl.textContent = "API key cleared";
+  }
+  updateKeyUI();
+});
+
+modelSelect.addEventListener("change", () => {
+  localStorage.setItem("currensee_gemini_model", modelSelect.value);
+});
+
+async function initCamera() {
+  try {
+    statusEl.textContent = "Requesting camera access…";
+    const stream = await navigator.mediaDevices.getUserMedia({
+      video: {
+        facingMode: { ideal: "environment" },
+        width: { ideal: 768 },
+        height: { ideal: 768 }
+      },
+      audio: false
+    });
+    videoEl.srcObject = stream;
+    await videoEl.play();
+    cameraReady = true;
+    statusEl.textContent = getApiKey() ? "Ready" : "Paste your Gemini API Studio key above to scan";
+    updateScanButtonState();
+  } catch (err) {
+    console.error(err);
+    statusEl.textContent = "Camera Error: " + err.message + " (check HTTPS / camera permission)";
+  }
+}
+
+function captureSquareBase64() {
+  const vw = videoEl.videoWidth || 640;
+  const vh = videoEl.videoHeight || 640;
+  const side = Math.min(vw, vh);
+  const sx = Math.floor((vw - side) / 2);
+  const sy = Math.floor((vh - side) / 2);
+
+  // 640x640 keeps numerals crisp for Gemini vision while minimizing upload latency
+  const targetSize = Math.min(640, side);
+  captureCanvas.width = targetSize;
+  captureCanvas.height = targetSize;
+  const ctx = captureCanvas.getContext("2d");
+  ctx.drawImage(videoEl, sx, sy, side, side, 0, 0, targetSize, targetSize);
+
+  const dataUrl = captureCanvas.toDataURL("image/jpeg", 0.86);
+  return dataUrl.split(",")[1];
+}
+
+function normalizePredictions(parsed) {
+  let rawLabel = String(parsed.label || "invalid").trim();
+  if (!VALID_CLASSES.includes(rawLabel)) rawLabel = "invalid";
+
+  // Secondary deterministic guardrail: if model itself flagged is_valid_single_inr_note === false, force "invalid"
+  if (parsed.is_valid_single_inr_note === false && rawLabel !== "invalid") {
+    rawLabel = "invalid";
+  }
+
+  const probsObj = parsed.probabilities || {};
+  let list = VALID_CLASSES.map(cls => {
+    let val = Number(probsObj[cls]);
+    if (!Number.isFinite(val) || val < 0) val = 0;
+    return { className: cls, probability: val };
+  });
+
+  // Ensure chosen label uses reported calibrated confidence if higher consistency is needed
+  const reportedConf = Math.max(0, Math.min(1, Number(parsed.confidence) || 0));
+  const chosenEntry = list.find(p => p.className === rawLabel);
+  if (chosenEntry && reportedConf > 0) {
+    chosenEntry.probability = reportedConf;
+  }
+
+  const sum = list.reduce((acc, item) => acc + item.probability, 0);
+  if (sum > 0) {
+    list = list.map(item => ({
+      className: item.className,
+      probability: item.probability / sum
+    }));
+  } else {
+    list = VALID_CLASSES.map(cls => ({
+      className: cls,
+      probability: cls === rawLabel ? 1 : 0
+    }));
+  }
+
+  list.sort((a, b) => b.probability - a.probability);
+  return list;
+}
+
+async function scan() {
+  if (isScanning || !cameraReady) return;
+  const apiKey = getApiKey();
+  if (!apiKey) {
+    apiBody.classList.remove("hidden");
+    apiKeyInput.focus();
+    statusEl.textContent = "Please enter your Google AI Studio API key first.";
+    return;
+  }
+
+  isScanning = true;
+  scanBtn.disabled = true;
+  scanBtn.textContent = "Scanning…";
+  statusEl.textContent = "Analyzing frame with Gemini Vision…";
+
+  try {
+    const base64Jpeg = captureSquareBase64();
+    const modelId = modelSelect.value || "gemini-3.5-flash-lite";
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelId)}:generateContent`;
+
+    const payload = {
+      systemInstruction: {
+        parts: [{ text: SYSTEM_INSTRUCTION }]
+      },
+      contents: [
+        {
+          role: "user",
+          parts: [
+            {
+              inlineData: {
+                mimeType: "image/jpeg",
+                data: base64Jpeg
+              }
+            },
+            {
+              text: "Classify the Indian currency note in this camera frame following the strict visual verification rules. Return JSON only."
+            }
+          ]
+        }
+      ],
+      generationConfig: {
+        temperature: 0.0,
+        topP: 0.1,
+        maxOutputTokens: 350,
+        responseMimeType: "application/json",
+        responseSchema: RESPONSE_SCHEMA
+      }
+    };
+
+    const res = await fetch(endpoint, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-goog-api-key": apiKey
+      },
+      body: JSON.stringify(payload)
+    });
+
+    if (!res.ok) {
+      let errDetail = `HTTP ${res.status}`;
+      try {
+        const errJson = await res.json();
+        if (errJson.error && errJson.error.message) {
+          errDetail = errJson.error.message;
+        }
+      } catch (_) {}
+      throw new Error(errDetail);
+    }
+
+    const data = await res.json();
+    const parts = data?.candidates?.[0]?.content?.parts || [];
+    // Pick the non-thought JSON text part
+    const textPart = parts.find(p => typeof p.text === "string" && !p.thought) || parts[0];
+    if (!textPart || !textPart.text) {
+      throw new Error("Empty response from Gemini API.");
+    }
+
+    const parsed = JSON.parse(textPart.text);
+    const predictions = normalizePredictions(parsed);
+    renderBars(predictions);
+
+    const top = predictions[0];
+    const label = top.className;
+    const conf = top.probability;
+
+    if (label.toLowerCase() === "invalid") {
+      resultLabel.textContent = "No valid note detected";
+      resultConf.textContent = `${(conf * 100).toFixed(0)}% confidence` + (parsed.visual_evidence ? ` • ${parsed.visual_evidence}` : "");
+      speak("No currency note detected.");
+    } else if (conf < CONFIDENCE_THRESHOLD) {
+      resultLabel.textContent = "Not sure — try again";
+      resultConf.textContent = `(best guess: ₹${label}, ${(conf * 100).toFixed(0)}%)`;
+      speak("Could not identify clearly. Please try again.");
+    } else {
+      resultLabel.textContent = `₹${label} Note`;
+      resultConf.textContent = `${(conf * 100).toFixed(0)}% confidence`;
+      speak(`${label} rupee note`);
+    }
+
+    statusEl.textContent = "Ready";
+  } catch (err) {
+    console.error(err);
+    statusEl.textContent = "API Error: " + err.message;
+    speak("Scan failed. Please check connection or API key.");
+  } finally {
+    isScanning = false;
+    updateScanButtonState();
+  }
+}
+
+function renderBars(predictions) {
+  allBars.innerHTML = "";
+  predictions.forEach(p => {
+    const row = document.createElement("div");
+    row.className = "bar-row";
+    const pct = (p.probability * 100).toFixed(0);
+    row.innerHTML = `
+      <span style="width:70px; flex-shrink:0;">${p.className}</span>
+      <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>
+      <span style="width:36px; text-align:right;">${pct}%</span>
+    `;
+    allBars.appendChild(row);
+  });
+}
+
+function speak(text) {
+  if (!("speechSynthesis" in window)) return;
+  window.speechSynthesis.cancel();
+  const utter = new SpeechSynthesisUtterance(text);
+  utter.rate = 0.95;
+  utter.lang = "en-IN";
+  const enVoice = voices.find(v => v.lang === "en-IN") || voices.find(v => v.startsWith && v.lang.startsWith("en")) || voices.find(v => v.lang && v.lang.indexOf("en") === 0);
+  if (enVoice) utter.voice = enVoice;
+  window.speechSynthesis.speak(utter);
+}
+
+scanBtn.addEventListener("click", scan);
+
+window.addEventListener("load", () => {
+  document.title = PROJECT_NAME + " — Currency Note Identifier (Gemini API)";
+  document.getElementById("app-title").textContent = PROJECT_NAME;
+
+  const savedKey = localStorage.getItem("currensee_gemini_key") || DEFAULT_GEMINI_API_KEY;
+  if (savedKey) {
+    apiKeyInput.value = savedKey;
+    apiBody.classList.add("hidden");
+    toggleArrow.textContent = "▸";
+  }
+
+  const savedModel = localStorage.getItem("currensee_gemini_model");
+  if (savedModel && Array.from(modelSelect.options).some(o => o.value === savedModel)) {
+    modelSelect.value = savedModel;
+  }
+
+  updateKeyUI();
+  initCamera();
+});
+</script>
+
+</body>
+</html>
