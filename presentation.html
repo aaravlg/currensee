@@ -1,0 +1,1345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CurrenSee — AiGNITE Pitch Tank</title>
+<style>
+  :root {
+    --bg: #0d0f14;
+    --card: #151923;
+    --card2: #1c2130;
+    --border: #2a2f3d;
+    --accent: #7c6dfb;
+    --accent2: #34d8c8;
+    --accent-soft: rgba(124, 109, 251, 0.16);
+    --accent2-soft: rgba(52, 216, 200, 0.14);
+    --muted: #9a9ea6;
+    --text: #f4f4f6;
+    --good: #3ddc97;
+    --warn: #ffb84d;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    height: 100%;
+    font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Arial, sans-serif;
+    background:
+      radial-gradient(circle at 15% 5%, #7c6dfb22, transparent 40%),
+      radial-gradient(circle at 85% 95%, #34d8c822, transparent 40%),
+      var(--bg);
+    color: var(--text);
+    overflow: hidden;
+  }
+
+  body {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 16px 24px;
+  }
+
+  /* Top Navigation Bar (matches reference presentation.html) */
+  #top-bar {
+    width: 100%;
+    max-width: 1140px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+    font-size: 0.86rem;
+    color: var(--muted);
+    flex-shrink: 0;
+  }
+  .top-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  #proj-name-top {
+    color: var(--accent2);
+    font-weight: 700;
+    letter-spacing: 0.01em;
+  }
+  .event-pill {
+    font-size: 0.74rem;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: rgba(124, 109, 251, 0.14);
+    border: 1px solid rgba(124, 109, 251, 0.35);
+    color: #cfcaff;
+    font-weight: 600;
+  }
+  .top-actions {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  #top-bar a {
+    color: var(--muted);
+    text-decoration: none;
+    font-weight: 600;
+    transition: color 0.2s ease;
+  }
+  #top-bar a:hover { color: var(--accent2); }
+  #fs-btn {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    border-radius: 8px;
+    padding: 4px 10px;
+    font-size: 0.78rem;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+  #fs-btn:hover {
+    color: var(--text);
+    border-color: var(--accent);
+    background: rgba(124, 109, 251, 0.18);
+  }
+
+  /* Main Stage */
+  #stage {
+    width: 100%;
+    max-width: 1140px;
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 0;
+    position: relative;
+  }
+
+  #slide-frame {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 960 / 540;
+    max-height: 100%;
+    border-radius: 18px;
+    overflow: hidden;
+    box-shadow: 0 25px 70px rgba(0, 0, 0, 0.55);
+    border: 1px solid #2a2e37;
+    background: #10131b;
+  }
+
+  /* Fixed 960x540 internal design canvas scaled cleanly to fit #slide-frame */
+  .slide {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 960px;
+    height: 540px;
+    transform-origin: top left;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.32s ease;
+    padding: 42px 52px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    background:
+      radial-gradient(circle at 12% 10%, rgba(124, 109, 251, 0.16), transparent 42%),
+      radial-gradient(circle at 88% 90%, rgba(52, 216, 200, 0.13), transparent 42%),
+      linear-gradient(180deg, #11141d 0%, #0d0f15 100%);
+    overflow: hidden;
+  }
+  .slide.active {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  /* Subtle decorative grid overlay */
+  .slide::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(255,255,255,0.022) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.022) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+  .slide > * {
+    position: relative;
+    z-index: 1;
+  }
+
+  /* Edge Navigation Buttons */
+  .edge-btn {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: rgba(20, 22, 28, 0.82);
+    border: 1px solid #3a3e47;
+    color: var(--text);
+    font-size: 1.25rem;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 10;
+    backdrop-filter: blur(6px);
+    transition: background 0.2s ease, transform 0.15s ease;
+  }
+  .edge-btn:hover:not(:disabled) {
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+  .edge-btn:disabled {
+    opacity: 0.25;
+    cursor: not-allowed;
+  }
+  #prev-btn { left: -16px; }
+  #next-btn { right: -16px; }
+
+  /* Bottom Bar */
+  #bottom-bar {
+    width: 100%;
+    max-width: 1140px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 10px;
+    padding-top: 14px;
+    flex-shrink: 0;
+  }
+  .dots { display: flex; gap: 8px; }
+  .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #3a3e47;
+    cursor: pointer;
+    transition: all 0.22s ease;
+  }
+  .dot.active {
+    background: var(--accent2);
+    width: 26px;
+    border-radius: 4px;
+  }
+  #slide-counter {
+    font-size: 0.8rem;
+    color: var(--muted);
+    margin-left: 14px;
+    min-width: 48px;
+  }
+
+  /* ---- Reusable Slide Typography & Components ---- */
+  .eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.11em;
+    color: var(--accent2);
+    margin-bottom: 8px;
+  }
+  .eyebrow-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--accent2);
+    box-shadow: 0 0 8px var(--accent2);
+  }
+  .slide-title {
+    font-size: 33px;
+    font-weight: 800;
+    margin: 0;
+    line-height: 1.16;
+    letter-spacing: -0.02em;
+    color: #ffffff;
+  }
+  .grad-text {
+    background: linear-gradient(90deg, var(--accent2), #a59aff, var(--accent));
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .slide-sub {
+    font-size: 15px;
+    color: var(--muted);
+    margin: 6px 0 0;
+    line-height: 1.45;
+    max-width: 760px;
+  }
+
+  .card {
+    background: linear-gradient(160deg, rgba(25, 29, 41, 0.92), rgba(20, 23, 33, 0.92));
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 18px 20px;
+    box-shadow: 0 10px 28px rgba(0,0,0,0.24);
+  }
+  .card-accent {
+    border-color: rgba(124, 109, 251, 0.45);
+    background: linear-gradient(160deg, rgba(124, 109, 251, 0.13), rgba(21, 25, 35, 0.95));
+  }
+  .card-teal {
+    border-color: rgba(52, 216, 200, 0.42);
+    background: linear-gradient(160deg, rgba(52, 216, 200, 0.12), rgba(21, 25, 35, 0.95));
+  }
+
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+  }
+  .grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+  }
+  .grid-4 {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+  }
+
+  .icon-box {
+    width: 40px;
+    height: 40px;
+    border-radius: 11px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--accent-soft);
+    border: 1px solid rgba(124, 109, 251, 0.32);
+    margin-bottom: 12px;
+    color: var(--accent2);
+  }
+  .icon-box.teal {
+    background: var(--accent2-soft);
+    border-color: rgba(52, 216, 200, 0.35);
+  }
+
+  .card h3 {
+    margin: 0 0 6px;
+    font-size: 16.5px;
+    font-weight: 700;
+    color: #fff;
+  }
+  .card p {
+    margin: 0;
+    font-size: 13.5px;
+    line-height: 1.48;
+    color: #b5b9c4;
+  }
+
+  .slide-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 11.5px;
+    color: #6f7480;
+    border-top: 1px solid rgba(255,255,255,0.06);
+    padding-top: 10px;
+  }
+
+  /* ---- Slide 1 Specific ---- */
+  .hero-badge {
+    width: 68px;
+    height: 68px;
+    border-radius: 20px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 12px 32px rgba(124, 109, 251, 0.35);
+  }
+  .pitch-meta-pills {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 16px;
+  }
+  .meta-pill {
+    padding: 6px 13px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    font-weight: 600;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid var(--border);
+    color: #d7dae2;
+  }
+  .meta-pill.highlight {
+    background: rgba(52, 216, 200, 0.12);
+    border-color: rgba(52, 216, 200, 0.38);
+    color: var(--accent2);
+  }
+
+  /* Phone Mockup */
+  .phone-mock {
+    width: 248px;
+    background: #0b0d12;
+    border: 2px solid #2e3444;
+    border-radius: 28px;
+    padding: 14px;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.55), 0 0 0 1px rgba(124,109,251,0.2);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .phone-notch {
+    width: 64px;
+    height: 5px;
+    border-radius: 99px;
+    background: #252a36;
+    margin-bottom: 10px;
+  }
+  .phone-cam {
+    width: 100%;
+    height: 145px;
+    border-radius: 16px;
+    background: radial-gradient(circle at 50% 50%, #1d2533, #0f131b);
+    border: 1px solid #2a3040;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+  .note-graphic {
+    width: 158px;
+    height: 76px;
+    border-radius: 8px;
+    background: linear-gradient(135deg, #8b9a7e, #67775c);
+    border: 1px solid rgba(255,255,255,0.28);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 7px 10px;
+    color: #f3f7ef;
+    font-weight: 800;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.4);
+  }
+  .phone-btn {
+    margin-top: 10px;
+    width: 100%;
+    padding: 8px;
+    border-radius: 10px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    color: #0d0f14;
+    font-size: 12px;
+    font-weight: 800;
+    text-align: center;
+  }
+  .phone-res {
+    margin-top: 9px;
+    width: 100%;
+    background: #161a23;
+    border: 1px solid #282e3d;
+    border-radius: 12px;
+    padding: 9px 11px;
+  }
+
+  /* Comparison Table */
+  .comp-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+    font-size: 13.5px;
+  }
+  .comp-table th {
+    background: #181d29;
+    color: #cfd3de;
+    text-align: left;
+    padding: 12px 15px;
+    font-weight: 700;
+    border-bottom: 1px solid var(--border);
+  }
+  .comp-table td {
+    padding: 11px 15px;
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+    color: #b7bcc7;
+    background: rgba(20, 24, 34, 0.7);
+  }
+  .comp-table tr:last-child td { border-bottom: none; }
+  .comp-table td.hi-col, .comp-table th.hi-col {
+    background: rgba(52, 216, 200, 0.09);
+    color: #ffffff;
+    font-weight: 600;
+  }
+  .comp-table th.hi-col {
+    color: var(--accent2);
+  }
+
+  /* Step number badge */
+  .step-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 8px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    color: #0d0f14;
+    font-weight: 800;
+    font-size: 13px;
+    margin-bottom: 10px;
+  }
+
+  /* Team Avatar Circle */
+  .avatar-ring {
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, rgba(124,109,251,0.25), rgba(52,216,200,0.25));
+    border: 1.5px solid rgba(52, 216, 200, 0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    font-weight: 800;
+    color: #fff;
+    margin-bottom: 12px;
+  }
+
+  .demo-cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 11px 20px;
+    border-radius: 12px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    color: #0d0f14;
+    font-weight: 800;
+    font-size: 14px;
+    text-decoration: none;
+    box-shadow: 0 8px 24px rgba(124, 109, 251, 0.35);
+    transition: transform 0.15s ease;
+  }
+  .demo-cta:hover { transform: translateY(-1px); }
+
+  code.tag {
+    font-family: 'Consolas', 'SF Mono', monospace;
+    font-size: 12px;
+    padding: 2px 6px;
+    border-radius: 5px;
+    background: rgba(124, 109, 251, 0.16);
+    color: #d2ccff;
+    border: 1px solid rgba(124, 109, 251, 0.28);
+  }
+
+  /* ---- Slide 8: Unit Economics ---- */
+  .bom-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5px 16px;
+    margin-top: 8px;
+  }
+  .bom-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 11.8px;
+    padding: 4.5px 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    color: #c7cbd6;
+  }
+  .bom-item span:last-child {
+    font-weight: 700;
+    color: #ffffff;
+    margin-left: 8px;
+    flex-shrink: 0;
+  }
+  .kpi-strip {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+  }
+  .kpi-box {
+    background: rgba(16, 20, 29, 0.9);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 11px 10px;
+    text-align: center;
+  }
+  .kpi-val {
+    font-size: 20px;
+    font-weight: 800;
+    line-height: 1.1;
+  }
+  .kpi-lbl {
+    font-size: 10.5px;
+    color: var(--muted);
+    margin-top: 4px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    font-weight: 600;
+  }
+
+  /* ---- Slide 9: Product Offerings ---- */
+  .tier-badge {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 800;
+    padding: 4px 10px;
+    border-radius: 999px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+  .tier-price {
+    font-size: 21px;
+    font-weight: 800;
+    color: #ffffff;
+    margin: 4px 0 8px;
+  }
+  .tier-list {
+    margin: 10px 0 0;
+    padding-left: 16px;
+    color: #c4c8d4;
+    font-size: 12.5px;
+    line-height: 1.5;
+  }
+  .tier-list li {
+    margin-bottom: 4px;
+  }
+</style>
+</head>
+<body>
+
+<div id="top-bar">
+  <div class="top-left">
+    <span><span id="proj-name-top">CurrenSee</span> — Pitch Deck</span>
+    <span class="event-pill">AiGNITE • Pitch Tank (Wealth Algorithm Lab)</span>
+  </div>
+  <div class="top-actions">
+    <button id="fs-btn" onclick="toggleFullscreen()" title="Toggle Fullscreen (F)">⛶ Fullscreen</button>
+    <a href="index.html">← Back to app</a>
+  </div>
+</div>
+
+<div id="stage">
+  <button id="prev-btn" class="edge-btn" onclick="go(current - 1)" aria-label="Previous slide">‹</button>
+
+  <div id="slide-frame">
+
+    <!-- ==================== SLIDE 1: TITLE ==================== -->
+    <section class="slide active" data-index="0">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <span class="eyebrow"><span class="eyebrow-dot"></span>AiGNITE • Pitch Tank — Wealth Algorithm Lab</span>
+        <span style="font-size:12.5px; color:var(--muted); font-weight:600;">Class 9 Innovation Pitch</span>
+      </div>
+
+      <div style="display:grid; grid-template-columns: 1.35fr 0.85fr; gap:28px; align-items:center;">
+        <div>
+          <div class="hero-badge" style="margin-bottom:18px;">
+            <svg width="36" height="36" viewBox="0 0 48 48" fill="none">
+              <path d="M 10 17 V 13 C 10 11.3 11.3 10 13 10 H 17" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round"/>
+              <path d="M 31 10 H 35 C 36.7 10 38 11.3 38 13 V 17" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round"/>
+              <path d="M 38 31 V 35 C 38 36.7 36.7 38 35 38 H 31" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round"/>
+              <path d="M 17 38 H 13 C 11.3 38 10 36.7 10 35 V 31" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round"/>
+              <path d="M 18 16.5 H 30" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round"/>
+              <path d="M 18 21.5 H 28.5" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round"/>
+              <path d="M 21.5 16.5 V 21.5 C 26.5 21.5 26.5 27.5 21.5 27.5" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M 21.5 27.5 L 28.5 34" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <h1 style="font-size:50px; font-weight:800; margin:0; letter-spacing:-0.03em; line-height:1.05;">
+            Curren<span class="grad-text">See</span>
+          </h1>
+          <p style="font-size:18px; color:#d4d7e0; margin:12px 0 0; line-height:1.45; font-weight:500;">
+            Instant, On-Device AI Currency Note Identification for Visually Impaired Independence
+          </p>
+
+          <div class="pitch-meta-pills">
+            <span class="meta-pill highlight">Live Mobile Web App (GitHub Pages)</span>
+            <span class="meta-pill">On-Device TensorFlow.js</span>
+            <span class="meta-pill">Voice-First Audio (en-IN)</span>
+          </div>
+
+          <div style="margin-top:24px; padding-top:16px; border-top:1px solid rgba(255,255,255,0.08);">
+            <div style="font-size:11.5px; text-transform:uppercase; letter-spacing:0.1em; color:var(--muted); margin-bottom:6px;">Presented By</div>
+            <div style="font-size:15.5px; font-weight:700; color:#ffffff; display:flex; gap:18px; align-items:center;">
+              <span>Aarav Gianchandani</span>
+              <span style="color:var(--accent2);">•</span>
+              <span>Reyaansh Chauhan</span>
+              <span style="color:var(--accent2);">•</span>
+              <span>Aarav Modi</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Visual Mockup of the Mobile Browser App -->
+        <div style="display:flex; justify-content:center;">
+          <div class="phone-mock">
+            <div class="phone-notch"></div>
+            <div style="font-size:12px; font-weight:800; color:var(--accent2); margin-bottom:2px;">CurrenSee</div>
+            <div style="font-size:9.5px; color:var(--muted); margin-bottom:8px;">Mobile Browser • GitHub Pages</div>
+            <div class="phone-cam">
+              <div class="note-graphic">
+                <div style="display:flex; justify-content:space-between; font-size:10px; opacity:0.85;">
+                  <span>भारतीय रिज़र्व बैंक</span>
+                  <span>₹500</span>
+                </div>
+                <div style="font-size:20px; text-align:center; letter-spacing:0.03em;">₹ 500</div>
+                <div style="font-size:8.5px; opacity:0.75; text-align:right;">FIVE HUNDRED RUPEES</div>
+              </div>
+            </div>
+            <div class="phone-btn">Scan Note</div>
+            <div class="phone-res">
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <span style="font-size:14px; font-weight:800; color:#fff;">₹500 Note</span>
+                <span style="font-size:11px; color:var(--good); font-weight:700;">🔊 "500 rupee note"</span>
+              </div>
+              <div style="font-size:10px; color:var(--muted); margin-top:2px;">98% confidence • On-device</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="slide-footer">
+        <span>Format: 5 Min Pitch • 3 Min Live Demo • 2 Min Q&A</span>
+        <span>Use ← → arrow keys to navigate</span>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 2: THE PROBLEM ==================== -->
+    <section class="slide" data-index="1">
+      <div>
+        <div class="eyebrow"><span class="eyebrow-dot"></span>01 • The Everyday Challenge</div>
+        <h2 class="slide-title">Why Identifying Cash Is Still a <span class="grad-text">Daily Barrier</span></h2>
+        <p class="slide-sub">Physical cash remains essential across local markets, transit, and small vendors—yet visually impaired citizens face real friction verifying denominations independently.</p>
+      </div>
+
+      <div class="grid-3">
+        <div class="card">
+          <div class="icon-box">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="2" y="6" width="20" height="12" rx="2"/>
+              <circle cx="12" cy="12" r="3"/>
+            </svg>
+          </div>
+          <h3>Similar Note Dimensions</h3>
+          <p>Modern Indian Rupee notes have narrow size differences across denominations—only a few millimeters separate several common notes when handled quickly.</p>
+        </div>
+
+        <div class="card">
+          <div class="icon-box teal">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+            </svg>
+          </div>
+          <h3>Fading Tactile Marks</h3>
+          <p>Raised intaglio bleed lines help on crisp new notes, but heavy circulation, folding, and moisture wear down tactile markings rapidly in everyday use.</p>
+        </div>
+
+        <div class="card">
+          <div class="icon-box">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            </svg>
+          </div>
+          <h3>Loss of Independence</h3>
+          <p>Having to ask a shopkeeper or stranger "Which note is this?" removes financial privacy and exposes visually impaired individuals to short-changing.</p>
+        </div>
+      </div>
+
+      <div class="card card-accent" style="display:flex; align-items:center; justify-content:space-between; padding:14px 20px;">
+        <div style="font-size:14px; color:#e5e7ef;">
+          <strong style="color:var(--accent2);">Our Core Goal:</strong> Turn any everyday smartphone browser into an instant, trustworthy voice assistant for Indian currency—with zero app installation barrier.
+        </div>
+      </div>
+
+      <div class="slide-footer">
+        <span>CurrenSee • Problem Statement</span>
+        <span>Slide 2 of 10</span>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 3: OUR SOLUTION TODAY ==================== -->
+    <section class="slide" data-index="2">
+      <div>
+        <div class="eyebrow"><span class="eyebrow-dot"></span>02 • Our Working Solution</div>
+        <h2 class="slide-title">Meet <span class="grad-text">CurrenSee</span> — Live on the Mobile Web</h2>
+        <p class="slide-sub">An accessible, browser-based currency identifier already hosted on GitHub Pages—point a smartphone camera at a note, tap Scan, and hear the value spoken immediately.</p>
+      </div>
+
+      <div class="grid-2" style="align-items:stretch;">
+        <div style="display:flex; flex-direction:column; gap:13px;">
+          <div class="card" style="padding:14px 18px;">
+            <h3 style="font-size:15.5px; color:var(--accent2);">1. Zero-Install Mobile Web App</h3>
+            <p>Hosted directly on <strong>GitHub Pages</strong>. Opens in Chrome or Safari on any mobile device via a link or home-screen shortcut—no heavy app store download needed.</p>
+          </div>
+          <div class="card" style="padding:14px 18px;">
+            <h3 style="font-size:15.5px; color:#b3a8ff;">2. 100% On-Device AI Inference</h3>
+            <p>Powered by <strong>TensorFlow.js</strong> and <strong>Teachable Machine</strong> directly inside the browser. Camera frames stay on the user's phone—no server uploads or privacy lag.</p>
+          </div>
+          <div class="card" style="padding:14px 18px;">
+            <h3 style="font-size:15.5px; color:var(--good);">3. Voice-First Indian English Output</h3>
+            <p>Uses the native Web Speech API (<code class="tag">en-IN</code>) to clearly announce denominations aloud (e.g., <em>"500 rupee note"</em>) alongside large high-contrast visual text.</p>
+          </div>
+        </div>
+
+        <div class="card card-teal" style="display:flex; flex-direction:column; justify-content:space-between;">
+          <div>
+            <div style="font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:0.08em; color:var(--accent2); margin-bottom:10px;">Built for Real-World Reliability</div>
+            <h3 style="font-size:19px; margin-bottom:10px;">Smart Confidence Guardrails</h3>
+            <p style="font-size:13.8px; line-height:1.55;">
+              In currency accessibility, a wrong guess is worse than asking for a rescan. CurrenSee enforces a strict <strong>75% confidence threshold</strong> plus an explicit <strong>Invalid / Background</strong> class.
+            </p>
+          </div>
+
+          <div style="background:#10141d; border:1px solid var(--border); border-radius:12px; padding:13px 15px; margin-top:12px;">
+            <div style="display:flex; justify-content:space-between; font-size:12.5px; margin-bottom:6px;">
+              <span style="font-weight:700; color:#fff;">500</span>
+              <span style="color:var(--accent2); font-weight:700;">96%</span>
+            </div>
+            <div style="height:7px; background:#1a1f2c; border-radius:4px; overflow:hidden; margin-bottom:10px;">
+              <div style="width:96%; height:100%; background:linear-gradient(90deg, var(--accent), var(--accent2));"></div>
+            </div>
+            <div style="display:flex; justify-content:space-between; font-size:12px; color:var(--muted); margin-bottom:5px;">
+              <span>200</span><span>3%</span>
+            </div>
+            <div style="height:6px; background:#1a1f2c; border-radius:4px; overflow:hidden;">
+              <div style="width:3%; height:100%; background:var(--accent);"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="slide-footer">
+        <span>CurrenSee • Mobile Web App Solution</span>
+        <span>Slide 3 of 10</span>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 4: HOW IT WORKS (TECH PIPELINE) ==================== -->
+    <section class="slide" data-index="3">
+      <div>
+        <div class="eyebrow"><span class="eyebrow-dot"></span>03 • Technical Architecture</div>
+        <h2 class="slide-title">How <span class="grad-text">CurrenSee</span> Works Under the Hood</h2>
+        <p class="slide-sub">A lightweight four-stage edge pipeline running inside the mobile browser with sub-second response time.</p>
+      </div>
+
+      <div class="grid-4">
+        <div class="card">
+          <div class="step-num">1</div>
+          <h3>Camera Stream</h3>
+          <p>Requests rear mobile lens via <code class="tag">facingMode: "environment"</code> into a live 320×320 HTML5 canvas viewfinder.</p>
+        </div>
+
+        <div class="card">
+          <div class="step-num">2</div>
+          <h3>Edge CNN Model</h3>
+          <p>TensorFlow.js loads our trained Teachable Machine <code class="tag">model.json</code> &amp; weights locally in client memory.</p>
+        </div>
+
+        <div class="card">
+          <div class="step-num">3</div>
+          <h3>Safety Filter</h3>
+          <p>Sorts class probabilities: rejects <code class="tag">invalid</code> frames and flags any scan under <code class="tag">0.75</code> confidence to retry safely.</p>
+        </div>
+
+        <div class="card">
+          <div class="step-num">4</div>
+          <h3>Audio + UI Output</h3>
+          <p>Triggers <code class="tag">speechSynthesis</code> in <code class="tag">en-IN</code> voice while rendering live confidence bars on screen.</p>
+        </div>
+      </div>
+
+      <div class="card" style="display:flex; align-items:center; justify-content:space-around; padding:15px 20px; background:rgba(18,22,31,0.95);">
+        <div style="text-align:center;">
+          <div style="font-size:20px; font-weight:800; color:var(--accent2);">On-Device</div>
+          <div style="font-size:12px; color:var(--muted);">Zero Cloud API Cost</div>
+        </div>
+        <div style="width:1px; height:34px; background:var(--border);"></div>
+        <div style="text-align:center;">
+          <div style="font-size:20px; font-weight:800; color:#b5acff;">&lt; 1 Second</div>
+          <div style="font-size:12px; color:var(--muted);">Scan-to-Speech Latency</div>
+        </div>
+        <div style="width:1px; height:34px; background:var(--border);"></div>
+        <div style="text-align:center;">
+          <div style="font-size:20px; font-weight:800; color:var(--good);">75% Threshold</div>
+          <div style="font-size:12px; color:var(--muted);">Anti-Misread Guardrail</div>
+        </div>
+        <div style="width:1px; height:34px; background:var(--border);"></div>
+        <div style="text-align:center;">
+          <div style="font-size:20px; font-weight:800; color:#fff;">GitHub Pages</div>
+          <div style="font-size:12px; color:var(--muted);">Instant HTTPS Access</div>
+        </div>
+      </div>
+
+      <div class="slide-footer">
+        <span>CurrenSee • TensorFlow.js + Teachable Machine + Web Speech API</span>
+        <span>Slide 4 of 10</span>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 5: WHY CURRENSEE STANDS OUT ==================== -->
+    <section class="slide" data-index="4">
+      <div>
+        <div class="eyebrow"><span class="eyebrow-dot"></span>04 • Differentiation</div>
+        <h2 class="slide-title">How CurrenSee Compares to <span class="grad-text">Existing Options</span></h2>
+        <p class="slide-sub">Designed specifically around accessibility friction, privacy, and zero-cost availability on everyday devices.</p>
+      </div>
+
+      <table class="comp-table">
+        <thead>
+          <tr>
+            <th style="width:24%;">Criteria</th>
+            <th style="width:25%;">Tactile Note Marks</th>
+            <th style="width:25%;">Cloud Vision Apps</th>
+            <th class="hi-col" style="width:26%;">CurrenSee Web App</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td style="font-weight:700; color:#e2e5ee;">Worn / Old Notes</td>
+            <td>Fades on circulated cash</td>
+            <td>Works if lighting is clear</td>
+            <td class="hi-col">Trained on real note views</td>
+          </tr>
+          <tr>
+            <td style="font-weight:700; color:#e2e5ee;">Setup Friction</td>
+            <td>None, requires touch fluency</td>
+            <td>Large App Store install</td>
+            <td class="hi-col">Instant mobile browser link</td>
+          </tr>
+          <tr>
+            <td style="font-weight:700; color:#e2e5ee;">Privacy &amp; Processing</td>
+            <td>Physical only</td>
+            <td>Uploads camera images</td>
+            <td class="hi-col">Runs locally in browser</td>
+          </tr>
+          <tr>
+            <td style="font-weight:700; color:#e2e5ee;">Uncertain Scans</td>
+            <td>Easy to miscount lines</td>
+            <td>May guess wrong label</td>
+            <td class="hi-col">75% threshold asks retry</td>
+          </tr>
+          <tr>
+            <td style="font-weight:700; color:#e2e5ee;">Hardware Path</td>
+            <td>Static paper feature</td>
+            <td>Tied to heavy phone OS</td>
+            <td class="hi-col">Ready for wearable edge AI</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="slide-footer">
+        <span>CurrenSee • Competitive Advantage</span>
+        <span>Slide 5 of 10</span>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 6: LIVE DEMO WALKTHROUGH ==================== -->
+    <section class="slide" data-index="5">
+      <div>
+        <div class="eyebrow"><span class="eyebrow-dot"></span>05 • 3-Minute Live Demonstration Plan</div>
+        <h2 class="slide-title">What You Will See in Our <span class="grad-text">Live Mobile Demo</span></h2>
+        <p class="slide-sub">We will demonstrate CurrenSee live on a mobile browser straight from our hosted GitHub Pages deployment.</p>
+      </div>
+
+      <div class="grid-3">
+        <div class="card card-accent">
+          <div class="step-num">A</div>
+          <h3>Open Mobile Browser</h3>
+          <p>Launch our live GitHub Pages URL on a smartphone—showing instant model load and rear-camera activation without installing any native app.</p>
+        </div>
+
+        <div class="card card-teal">
+          <div class="step-num">B</div>
+          <h3>Live Rupee Note Scan</h3>
+          <p>Point the phone camera at real Indian Rupee denominations and tap <strong>Scan Note</strong>—demonstrating live probability bars and spoken <code class="tag">en-IN</code> voice confirmation.</p>
+        </div>
+
+        <div class="card">
+          <div class="step-num">C</div>
+          <h3>Safety Guardrail Test</h3>
+          <p>Test an empty surface or obscured angle to show how CurrenSee safely announces <em>"No currency note detected"</em> or asks to rescan instead of guessing falsely.</p>
+        </div>
+      </div>
+
+      <div class="card" style="display:flex; justify-content:space-between; align-items:center; padding:15px 22px;">
+        <div>
+          <div style="font-size:14.5px; font-weight:700; color:#fff;">Hosted &amp; Ready on GitHub Pages</div>
+          <div style="font-size:12.8px; color:var(--muted); margin-top:2px;">Accessible directly from <code class="tag">index.html</code> on any smartphone with camera &amp; audio permissions.</div>
+        </div>
+        <a href="index.html" class="demo-cta">Open Live App →</a>
+      </div>
+
+      <div class="slide-footer">
+        <span>CurrenSee • Mobile Browser Demonstration</span>
+        <span>Slide 6 of 10</span>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 7: FUTURE ROADMAP (SMART GLASSES VISION) ==================== -->
+    <section class="slide" data-index="6">
+      <div>
+        <div class="eyebrow"><span class="eyebrow-dot"></span>06 • Future Enhancements &amp; Vision</div>
+        <h2 class="slide-title">Next Step: <span class="grad-text">Hands-Free Smart Glasses</span> Integration</h2>
+        <p class="slide-sub">Counting cash normally takes two hands—holding a phone occupies one. Our mobile web app proves the AI core today so we can bring CurrenSee directly to wearable eyewear next.</p>
+      </div>
+
+      <div style="display:grid; grid-template-columns: 1.15fr 0.85fr; gap:20px; align-items:stretch;">
+        <div style="display:flex; flex-direction:column; gap:12px;">
+          <div class="card" style="padding:13px 17px; border-left:3px solid var(--good);">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:3px;">
+              <h3 style="font-size:15px; margin:0;">Phase 1 — Mobile Browser App</h3>
+              <span style="font-size:11px; font-weight:700; color:var(--good); background:rgba(61,220,151,0.12); padding:2px 8px; border-radius:99px;">BUILT &amp; LIVE TODAY</span>
+            </div>
+            <p style="font-size:13px;">On-device TensorFlow.js recognition + <code class="tag">en-IN</code> voice feedback hosted on GitHub Pages.</p>
+          </div>
+
+          <div class="card" style="padding:13px 17px; border-left:3px solid var(--accent);">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:3px;">
+              <h3 style="font-size:15px; margin:0;">Phase 2 — Multi-Note Sum &amp; Regional Voices</h3>
+              <span style="font-size:11px; font-weight:700; color:#c4bcff; background:rgba(124,109,251,0.16); padding:2px 8px; border-radius:99px;">NEAR-TERM UPGRADE</span>
+            </div>
+            <p style="font-size:13px;">Hands-free continuous auto-scan, running wallet total (e.g., <em>"Total ₹650"</em>), plus Hindi &amp; Gujarati speech.</p>
+          </div>
+
+          <div class="card card-teal" style="padding:13px 17px; border-left:3px solid var(--accent2);">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:3px;">
+              <h3 style="font-size:15px; margin:0;">Phase 3 — Smart Glasses Wearable Integration</h3>
+              <span style="font-size:11px; font-weight:700; color:var(--accent2); background:rgba(52,216,200,0.15); padding:2px 8px; border-radius:99px;">FUTURE CONCEPT</span>
+            </div>
+            <p style="font-size:13px;">Embed our lightweight edge model onto camera-equipped smart glasses with open-ear audio for completely hands-free note recognition.</p>
+          </div>
+        </div>
+
+        <!-- Clean Vector Concept Illustration of Smart Glasses Future Vision -->
+        <div class="card" style="display:flex; flex-direction:column; justify-content:space-between; align-items:center; text-align:center; padding:18px;">
+          <div style="font-size:11.5px; font-weight:700; color:var(--accent2); text-transform:uppercase; letter-spacing:0.09em;">Future Hardware Concept</div>
+
+          <svg width="240" height="125" viewBox="0 0 260 130" fill="none">
+            <!-- Glasses Frame -->
+            <rect x="24" y="46" width="88" height="58" rx="16" stroke="#7c6dfb" stroke-width="4" fill="rgba(124,109,251,0.08)"/>
+            <rect x="148" y="46" width="88" height="58" rx="16" stroke="#7c6dfb" stroke-width="4" fill="rgba(124,109,251,0.08)"/>
+            <path d="M 112 66 Q 130 56 148 66" stroke="#7c6dfb" stroke-width="4" stroke-linecap="round"/>
+            <path d="M 24 58 L 8 44" stroke="#9a9ea6" stroke-width="3.5" stroke-linecap="round"/>
+            <path d="M 236 58 L 252 44" stroke="#9a9ea6" stroke-width="3.5" stroke-linecap="round"/>
+            <!-- Mini Camera Module on Right Frame Corner -->
+            <circle cx="224" cy="56" r="6" fill="#34d8c8"/>
+            <circle cx="224" cy="56" r="11" stroke="#34d8c8" stroke-width="1.5" stroke-dasharray="3 3"/>
+            <!-- Audio Wave Indicator on Temple -->
+            <path d="M 244 30 Q 254 36 248 46" stroke="#3ddc97" stroke-width="2" stroke-linecap="round"/>
+            <path d="M 249 24 Q 262 34 254 49" stroke="#3ddc97" stroke-width="2" stroke-linecap="round"/>
+            <!-- Labels -->
+            <text x="224" y="24" fill="#34d8c8" font-size="10.5" font-weight="700" text-anchor="middle">Micro Camera + Edge AI</text>
+            <text x="68" y="80" fill="#cfd3de" font-size="11" font-weight="600" text-anchor="middle">Hands-Free</text>
+            <text x="192" y="80" fill="#cfd3de" font-size="11" font-weight="600" text-anchor="middle">Open-Ear Audio</text>
+          </svg>
+
+          <p style="font-size:12.6px; color:#b8bdc8; line-height:1.45;">
+            Because CurrenSee already runs locally without heavy cloud servers, the same compact model architecture is ideal for future low-power wearable glasses or clip-on camera frames.
+          </p>
+        </div>
+      </div>
+
+      <div class="slide-footer">
+        <span>CurrenSee • Product Roadmap (App Today → Wearable Tomorrow)</span>
+        <span>Slide 7 of 10</span>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 8: UNIT ECONOMICS ==================== -->
+    <section class="slide" data-index="7">
+      <div>
+        <div class="eyebrow"><span class="eyebrow-dot"></span>07 • Wearable Unit Economics</div>
+        <h2 class="slide-title">Built for <span class="grad-text">Maximum Accessibility</span>, Not High Markups</h2>
+        <p class="slide-sub">Projected per-unit hardware breakdown for our smart glasses concept—self-sustaining from day one at a fraction of conventional smart eyewear costs.</p>
+      </div>
+
+      <div style="display:grid; grid-template-columns: 1.24fr 0.86fr; gap:18px; align-items:stretch;">
+        <!-- Left: Per-Unit Component Breakdown -->
+        <div class="card" style="padding:15px 18px; display:flex; flex-direction:column; justify-content:space-between;">
+          <div>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+              <h3 style="font-size:15px; margin:0; color:#fff;">Unit Economics Breakdown (Per Unit)</h3>
+              <span style="font-size:11px; color:var(--accent2); font-weight:700;">12 Components</span>
+            </div>
+
+            <div class="bom-grid">
+              <div class="bom-item"><span>Eyeglass Frame</span><span style="color:var(--accent2);">₹800</span></div>
+              <div class="bom-item"><span>Packing Box + Cloth</span><span>₹30</span></div>
+              <div class="bom-item"><span>Camera Module</span><span style="color:#b8b0ff;">₹615</span></div>
+              <div class="bom-item"><span>Frame Hinges</span><span>₹5</span></div>
+              <div class="bom-item"><span>Optical Lenses</span><span>₹115</span></div>
+              <div class="bom-item"><span>Adhesive</span><span>₹5</span></div>
+              <div class="bom-item"><span>Nylon (PA12) Pod</span><span>₹75</span></div>
+              <div class="bom-item"><span>Cable Sleeving</span><span>₹5</span></div>
+              <div class="bom-item"><span>Silicone Nose Pads</span><span>₹60</span></div>
+              <div class="bom-item"><span>Heat Shrink Tube</span><span>₹3</span></div>
+              <div class="bom-item"><span>Silicone Ear Grips</span><span>₹60</span></div>
+              <div class="bom-item"><span>Micro Screws</span><span>₹2</span></div>
+            </div>
+          </div>
+
+          <div style="margin-top:11px; padding-top:9px; border-top:1px solid rgba(255,255,255,0.1); display:flex; justify-content:space-between; align-items:center; font-size:12px;">
+            <span style="color:var(--muted);">Frame <strong style="color:#fff;">₹800</strong> + Camera <strong style="color:#fff;">₹615</strong> + Pod, Optics &amp; Finish <strong style="color:#fff;">₹360</strong></span>
+            <span style="font-weight:800; color:var(--accent2); font-size:13px;">CP: ₹1,770</span>
+          </div>
+        </div>
+
+        <!-- Right: Margin KPIs & Scale Strategy -->
+        <div style="display:flex; flex-direction:column; gap:11px; justify-content:space-between;">
+          <div class="kpi-strip">
+            <div class="kpi-box">
+              <div class="kpi-val" style="color:#fff;">₹1,770</div>
+              <div class="kpi-lbl">Cost Price</div>
+            </div>
+            <div class="kpi-box" style="border-color:rgba(52,216,200,0.45); background:rgba(52,216,200,0.09);">
+              <div class="kpi-val" style="color:var(--accent2);">₹1,880</div>
+              <div class="kpi-lbl">Selling Price</div>
+            </div>
+            <div class="kpi-box" style="border-color:rgba(61,220,151,0.45); background:rgba(61,220,151,0.09);">
+              <div class="kpi-val" style="color:var(--good);">₹110</div>
+              <div class="kpi-lbl">~5.9% Margin</div>
+            </div>
+          </div>
+
+          <div class="card card-accent" style="padding:12px 15px;">
+            <h3 style="font-size:14px; margin-bottom:4px; color:#d2ccff;">Intentional Small-Batch Affordability</h3>
+            <p style="font-size:12.3px; line-height:1.42;">
+              A lean <strong>₹110 profit/unit (~5.9% margin)</strong> keeps us financially self-sustaining from day one while ensuring visually impaired users can realistically afford the device.
+            </p>
+          </div>
+
+          <div class="card card-teal" style="padding:12px 15px;">
+            <h3 style="font-size:14px; margin-bottom:4px; color:var(--accent2);">Scaling to Bulk Orders (100+ Units)</h3>
+            <p style="font-size:12.3px; line-height:1.42;">
+              Wholesale sourcing of frames and camera modules lowers unit cost substantially at 100+ units—expanding margins <strong>without raising the ₹1,880 price</strong>.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div class="slide-footer">
+        <span>CurrenSee • Smart Glasses Unit Economics</span>
+        <span>Slide 8 of 10</span>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 9: PRODUCT OFFERINGS & REVENUE MODEL ==================== -->
+    <section class="slide" data-index="8">
+      <div>
+        <div class="eyebrow"><span class="eyebrow-dot"></span>08 • Product Offerings &amp; Business Model</div>
+        <h2 class="slide-title">Three Flexible Tiers Built Around <span class="grad-text">User Choice</span></h2>
+        <p class="slide-sub">Core currency independence stays free or one-time priced, while cloud foundation model usage is paid only when needed.</p>
+      </div>
+
+      <div class="grid-3" style="align-items:stretch;">
+        <!-- Tier 1: Free Mobile App -->
+        <div class="card" style="padding:16px 18px; display:flex; flex-direction:column; justify-content:space-between;">
+          <div>
+            <span class="tier-badge" style="background:rgba(61,220,151,0.14); color:var(--good); border:1px solid rgba(61,220,151,0.35);">Offering 1 • Live Today</span>
+            <h3 style="font-size:17px; margin:0;">Mobile Web App</h3>
+            <div class="tier-price" style="color:var(--good);">Free</div>
+            <p style="font-size:12.8px;">Instant rupee note scanning on any smartphone browser.</p>
+            <ul class="tier-list">
+              <li>Local browser AI model</li>
+              <li>No install or login needed</li>
+              <li>Spoken audio feedback</li>
+            </ul>
+          </div>
+          <div style="margin-top:10px; padding-top:8px; border-top:1px solid rgba(255,255,255,0.07); font-size:11.5px; color:var(--muted);">
+            Model: <strong style="color:#fff;">Local Edge AI</strong>
+          </div>
+        </div>
+
+        <!-- Tier 2: Currency Glasses -->
+        <div class="card card-teal" style="padding:16px 18px; display:flex; flex-direction:column; justify-content:space-between;">
+          <div>
+            <span class="tier-badge" style="background:rgba(52,216,200,0.15); color:var(--accent2); border:1px solid rgba(52,216,200,0.4);">Offering 2 • Hardware</span>
+            <h3 style="font-size:17px; margin:0;">Currency Glasses</h3>
+            <div class="tier-price" style="color:var(--accent2);">₹1,880 <span style="font-size:12px; font-weight:600; color:var(--muted);">One-Time</span></div>
+            <p style="font-size:12.8px;">Hands-free note detection directly on camera glasses.</p>
+            <ul class="tier-list">
+              <li>Runs local model offline</li>
+              <li>Open-ear voice output</li>
+              <li>No monthly fee required</li>
+            </ul>
+          </div>
+          <div style="margin-top:10px; padding-top:8px; border-top:1px solid rgba(255,255,255,0.07); font-size:11.5px; color:var(--muted);">
+            Model: <strong style="color:#fff;">On-Device Local AI</strong>
+          </div>
+        </div>
+
+        <!-- Tier 3: Situational Guidance -->
+        <div class="card card-accent" style="padding:16px 18px; display:flex; flex-direction:column; justify-content:space-between;">
+          <div>
+            <span class="tier-badge" style="background:rgba(124,109,251,0.18); color:#d2ccff; border:1px solid rgba(124,109,251,0.45);">Offering 3 • Cloud Add-On</span>
+            <h3 style="font-size:17px; margin:0;">Situational Awareness</h3>
+            <div class="tier-price" style="color:#c8c0ff;">Monthly + Recharge</div>
+            <p style="font-size:12.8px;">Ask glasses about signs, labels, and everyday surroundings.</p>
+            <ul class="tier-list">
+              <li>Multimodal foundation models</li>
+              <li>Token-based usage billing</li>
+              <li>Top-up packs as needed</li>
+            </ul>
+          </div>
+          <div style="margin-top:10px; padding-top:8px; border-top:1px solid rgba(255,255,255,0.07); font-size:11.5px; color:var(--muted);">
+            Model: <strong style="color:#fff;">Cloud Foundation Models</strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="padding:12px 18px; display:flex; align-items:center; justify-content:space-between;">
+        <div style="font-size:13px; color:#dcdfe8;">
+          <strong style="color:var(--accent2);">Sustainable by Design:</strong> Local currency scans cost us ₹0 per use, while cloud token costs are covered cleanly through subscriptions and top-up recharges.
+        </div>
+      </div>
+
+      <div class="slide-footer">
+        <span>CurrenSee • Tiered Offerings &amp; Token-Based Subscription Model</span>
+        <span>Slide 9 of 10</span>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 10: TEAM & CLOSING ==================== -->
+    <section class="slide" data-index="9">
+      <div>
+        <div class="eyebrow"><span class="eyebrow-dot"></span>09 • Team CurrenSee &amp; Next Steps</div>
+        <h2 class="slide-title">Built with Purpose. <span class="grad-text">Ready for Live Demo.</span></h2>
+        <p class="slide-sub">Class 9 students from Udgam School for Children, building practical, accessible AI for financial independence.</p>
+      </div>
+
+      <div class="grid-3">
+        <div class="card" style="display:flex; flex-direction:column; align-items:center; text-align:center; padding:24px 18px;">
+          <div class="avatar-ring">AG</div>
+          <h3 style="font-size:18px; margin-bottom:4px;">Aarav Gianchandani</h3>
+          <p style="font-size:13px; color:var(--muted);">Class 9 </p>
+        </div>
+
+        <div class="card" style="display:flex; flex-direction:column; align-items:center; text-align:center; padding:24px 18px;">
+          <div class="avatar-ring">RC</div>
+          <h3 style="font-size:18px; margin-bottom:4px;">Reyaansh Chauhan</h3>
+          <p style="font-size:13px; color:var(--muted);">Class 9 </p>
+        </div>
+
+        <div class="card" style="display:flex; flex-direction:column; align-items:center; text-align:center; padding:24px 18px;">
+          <div class="avatar-ring">AM</div>
+          <h3 style="font-size:18px; margin-bottom:4px;">Aarav Modi</h3>
+          <p style="font-size:13px; color:var(--muted);">Class 9 </p>
+        </div>
+      </div>
+
+      <div class="card card-accent" style="display:flex; justify-content:space-between; align-items:center; padding:18px 24px;">
+        <div>
+          <div style="font-size:18px; font-weight:800; color:#fff;">Thank You, Judges!</div>
+          <div style="font-size:13.5px; color:#c8ccd8; margin-top:3px;">
+            Up Next: <strong>3-Minute Live Mobile Browser Demo</strong> followed by <strong>2-Minute Q&amp;A</strong>
+          </div>
+        </div>
+        <a href="index.html" class="demo-cta">Launch Live Demo →</a>
+      </div>
+
+      <div class="slide-footer">
+        <span>AiGNITE • Pitch Tank — Wealth Algorithm Lab</span>
+        <span>Slide 10 of 10</span>
+      </div>
+    </section>
+
+  </div>
+
+  <button id="next-btn" class="edge-btn" onclick="go(current + 1)" aria-label="Next slide">›</button>
+</div>
+
+<div id="bottom-bar">
+  <div class="dots" id="dots"></div>
+  <span id="slide-counter">1 / 10</span>
+</div>
+
+<script>
+const frameEl = document.getElementById("slide-frame");
+const slides = document.querySelectorAll("#slide-frame .slide");
+const dotsEl = document.getElementById("dots");
+const counterEl = document.getElementById("slide-counter");
+const prevBtn = document.getElementById("prev-btn");
+const nextBtn = document.getElementById("next-btn");
+let current = 0;
+
+/* Scale fixed 960x540 slides smoothly to match whatever size #slide-frame renders at */
+function scaleSlides() {
+  const rect = frameEl.getBoundingClientRect();
+  const scale = rect.width / 960;
+  slides.forEach((s) => {
+    s.style.transform = `scale(${scale})`;
+  });
+}
+
+if ("ResizeObserver" in window) {
+  new ResizeObserver(scaleSlides).observe(frameEl);
+}
+window.addEventListener("resize", scaleSlides);
+
+function renderDots() {
+  dotsEl.innerHTML = "";
+  slides.forEach((_, i) => {
+    const d = document.createElement("div");
+    d.className = "dot" + (i === current ? " active" : "");
+    d.onclick = () => go(i);
+    dotsEl.appendChild(d);
+  });
+}
+
+function go(index) {
+  if (index < 0 || index >= slides.length) return;
+  current = index;
+  slides.forEach((s, i) => s.classList.toggle("active", i === index));
+  renderDots();
+  counterEl.textContent = `${current + 1} / ${slides.length}`;
+  prevBtn.disabled = current === 0;
+  nextBtn.disabled = current === slides.length - 1;
+}
+
+function toggleFullscreen() {
+  if (!document.fullscreenElement) {
+    document.documentElement.requestFullscreen().catch(() => {});
+  } else {
+    document.exitFullscreen().catch(() => {});
+  }
+}
+
+document.addEventListener("keydown", (e) => {
+  if (e.key === "ArrowRight" || e.key === "PageDown" || e.key === " ") {
+    e.preventDefault();
+    go(current + 1);
+  }
+  if (e.key === "ArrowLeft" || e.key === "PageUp") {
+    e.preventDefault();
+    go(current - 1);
+  }
+  if (e.key === "f" || e.key === "F") {
+    toggleFullscreen();
+  }
+});
+
+/* Touch swipe navigation for mobile devices */
+let touchStartX = null;
+frameEl.addEventListener("touchstart", (e) => {
+  touchStartX = e.changedTouches[0].screenX;
+}, { passive: true });
+
+frameEl.addEventListener("touchend", (e) => {
+  if (touchStartX === null) return;
+  const dx = e.changedTouches[0].screenX - touchStartX;
+  if (Math.abs(dx) > 45) {
+    if (dx < 0) go(current + 1);
+    else go(current - 1);
+  }
+  touchStartX = null;
+}, { passive: true });
+
+scaleSlides();
+renderDots();
+go(0);
+</script>
+
+</body>
+</html>
