@@ -1,0 +1,835 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CurrenSee — Situational Awareness &amp; Visual Guidance</title>
+<style>
+  :root {
+    --bg: #0d0f14;
+    --card: #171a21;
+    --card2: #1d212a;
+    --accent: #7c6dfb;
+    --accent2: #34d8c8;
+    --accent-soft: #7c6dfb2b;
+    --text: #f4f4f6;
+    --muted: #9a9ea6;
+    --good: #3ddc97;
+    --warn: #ffb84d;
+    --danger: #ff6b7a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: 'Segoe UI', -apple-system, Roboto, Arial, sans-serif;
+    background:
+      radial-gradient(circle at 15% 5%, #7c6dfb22, transparent 40%),
+      radial-gradient(circle at 85% 95%, #34d8c822, transparent 40%),
+      var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 28px 16px 50px;
+  }
+  .logo-badge {
+    width: 56px; height: 56px;
+    border-radius: 16px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    display: flex; align-items: center; justify-content: center;
+    margin-bottom: 10px;
+    box-shadow: 0 8px 24px var(--accent-soft);
+  }
+  .tier-pill {
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    padding: 4px 11px;
+    border-radius: 999px;
+    background: rgba(124, 109, 251, 0.16);
+    border: 1px solid rgba(124, 109, 251, 0.42);
+    color: #d2ccff;
+    margin-bottom: 8px;
+  }
+  h1 {
+    font-size: 1.6rem;
+    font-weight: 800;
+    margin: 0 0 4px;
+    text-align: center;
+    background: linear-gradient(90deg, var(--accent2), var(--accent));
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    letter-spacing: -0.01em;
+  }
+  p.subtitle {
+    color: var(--muted);
+    font-size: 0.88rem;
+    margin: 0 0 14px;
+    text-align: center;
+    max-width: 420px;
+  }
+  .config-banner {
+    width: 100%;
+    max-width: 420px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: rgba(23, 26, 33, 0.85);
+    border: 1px solid #2a2e37;
+    border-radius: 12px;
+    padding: 9px 14px;
+    margin-bottom: 14px;
+    font-size: 0.79rem;
+  }
+  .config-status {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    color: var(--muted);
+  }
+  .status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--warn);
+  }
+  .status-dot.ready {
+    background: var(--good);
+    box-shadow: 0 0 8px rgba(61, 220, 151, 0.6);
+  }
+  .config-link {
+    color: var(--accent2);
+    text-decoration: none;
+    font-weight: 700;
+  }
+  .config-link:hover { text-decoration: underline; }
+
+  .mode-grid {
+    width: 100%;
+    max-width: 420px;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .mode-btn {
+    background: #151821;
+    border: 1px solid #2a2e37;
+    color: var(--muted);
+    border-radius: 12px;
+    padding: 10px 8px;
+    font-size: 0.79rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.18s ease;
+    text-align: center;
+  }
+  .mode-btn:hover {
+    color: var(--text);
+    border-color: var(--accent);
+  }
+  .mode-btn.active {
+    background: rgba(124, 109, 251, 0.18);
+    border-color: var(--accent2);
+    color: #ffffff;
+    box-shadow: 0 4px 16px rgba(52, 216, 200, 0.12);
+  }
+
+  .query-bar {
+    width: 100%;
+    max-width: 420px;
+    display: flex;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .query-input {
+    flex: 1;
+    background: #141720;
+    border: 1px solid #2a2e37;
+    border-radius: 12px;
+    padding: 11px 13px;
+    color: var(--text);
+    font-size: 0.86rem;
+    outline: none;
+  }
+  .query-input:focus {
+    border-color: var(--accent2);
+  }
+  .mic-btn {
+    background: #171b24;
+    border: 1px solid #2f3441;
+    color: var(--accent2);
+    border-radius: 12px;
+    padding: 0 14px;
+    font-size: 0.95rem;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.18s ease;
+  }
+  .mic-btn.listening {
+    background: rgba(255, 107, 122, 0.18);
+    border-color: var(--danger);
+    color: var(--danger);
+  }
+
+  #camera-wrap {
+    position: relative;
+    width: 100%;
+    max-width: 420px;
+    aspect-ratio: 1 / 1;
+    background: #000;
+    border-radius: 24px;
+    overflow: hidden;
+    box-shadow: 0 0 0 2px var(--accent-soft), 0 20px 50px rgba(0,0,0,0.45);
+    border: 1px solid #2a2e37;
+  }
+  #webcam-container {
+    width: 100%;
+    height: 100%;
+  }
+  #webcam-container video {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: cover;
+    display: block;
+  }
+
+  .action-row {
+    margin-top: 18px;
+    width: 100%;
+    max-width: 420px;
+    display: flex;
+    gap: 10px;
+  }
+  #scan-btn {
+    flex: 1;
+    padding: 18px;
+    font-size: 1.03rem;
+    font-weight: 700;
+    border: none;
+    border-radius: 16px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    color: #0d0f14;
+    cursor: pointer;
+    box-shadow: 0 10px 30px var(--accent-soft);
+    transition: transform 0.1s ease, opacity 0.2s ease;
+  }
+  #scan-btn:active { transform: scale(0.97); }
+  #scan-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+    box-shadow: none;
+    background: #2a2e37;
+    color: var(--muted);
+  }
+  .replay-btn {
+    padding: 0 16px;
+    border-radius: 16px;
+    border: 1px solid #2d3240;
+    background: #171a22;
+    color: var(--text);
+    font-size: 0.95rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .replay-btn:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+  }
+
+  #result-card {
+    margin-top: 18px;
+    width: 100%;
+    max-width: 420px;
+    background: linear-gradient(160deg, var(--card), var(--card2));
+    border: 1px solid #2a2e37;
+    border-radius: 18px;
+    padding: 20px 22px;
+    min-height: 84px;
+    box-shadow: 0 15px 40px rgba(0,0,0,0.3);
+  }
+  .caution-banner {
+    display: none;
+    background: rgba(255, 184, 77, 0.14);
+    border: 1px solid rgba(255, 184, 77, 0.45);
+    color: var(--warn);
+    font-size: 0.8rem;
+    font-weight: 700;
+    padding: 7px 11px;
+    border-radius: 10px;
+    margin-bottom: 10px;
+  }
+  .caution-banner.visible {
+    display: block;
+  }
+  #result-label {
+    font-size: 1.35rem;
+    font-weight: 800;
+    background: linear-gradient(90deg, #fff, #cfd0ff);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    line-height: 1.25;
+  }
+  #result-guidance {
+    color: #e4e6ee;
+    font-size: 0.95rem;
+    line-height: 1.5;
+    margin-top: 8px;
+  }
+  #result-ocr {
+    display: none;
+    margin-top: 10px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: #11141c;
+    border: 1px solid #262b38;
+    font-size: 0.82rem;
+    color: #c5c9d6;
+    line-height: 1.45;
+  }
+  #result-meta {
+    color: var(--muted);
+    font-size: 0.78rem;
+    margin-top: 10px;
+  }
+  #status {
+    color: var(--muted);
+    font-size: 0.84rem;
+    margin-top: 12px;
+    text-align: center;
+    min-height: 18px;
+  }
+
+  footer {
+    margin-top: 32px;
+    width: 100%;
+    max-width: 460px;
+    font-size: 0.78rem;
+    color: var(--muted);
+    text-align: center;
+    border-top: 1px solid #232733;
+    padding-top: 18px;
+  }
+  .footer-caption {
+    margin-bottom: 12px;
+    color: var(--muted);
+    font-size: 0.77rem;
+  }
+  .footer-nav {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 7px;
+  }
+  .footer-nav a {
+    color: var(--muted);
+    text-decoration: none;
+    font-weight: 600;
+    font-size: 0.75rem;
+    padding: 6px 11px;
+    border-radius: 999px;
+    background: #151821;
+    border: 1px solid #272b36;
+    transition: all 0.18s ease;
+  }
+  .footer-nav a:hover {
+    color: var(--accent2);
+    border-color: var(--accent2);
+    text-decoration: none;
+  }
+  .footer-nav a.active {
+    color: #0d0f14;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    border-color: transparent;
+    font-weight: 700;
+  }
+  .footer-pitch {
+    margin-top: 12px;
+  }
+  .footer-pitch a {
+    color: var(--accent2);
+    text-decoration: none;
+    font-weight: 600;
+    font-size: 0.8rem;
+  }
+  .footer-pitch a:hover {
+    text-decoration: underline;
+  }
+
+</style>
+</head>
+<body>
+
+<div class="logo-badge">
+  <svg width="28" height="28" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path d="M 8 24 C 13 15 20 12 24 12 C 28 12 35 15 40 24 C 35 33 28 36 24 36 C 20 36 13 33 8 24 Z" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="24" cy="24" r="5.5" stroke="#FFFFFF" stroke-width="2.8"/>
+    <path d="M 24 6 V 9 M 24 39 V 42 M 6 24 H 9 M 39 24 H 42" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round"/>
+  </svg>
+</div>
+<div class="tier-pill">Offering 3 • Multimodal Situational Awareness</div>
+<h1>Situational Awareness</h1>
+<p class="subtitle">Egocentric scene orientation, sign &amp; label reading, and Visual Question Answering</p>
+
+<div class="config-banner">
+  <div class="config-status">
+    <span class="status-dot" id="key-dot"></span>
+    <span id="model-status-text">Checking API configuration…</span>
+  </div>
+  <a href="settings.html?return=situational_awareness.html" class="config-link">API Settings →</a>
+</div>
+
+<div class="mode-grid" role="tablist" aria-label="Assistance Mode">
+  <button class="mode-btn active" data-mode="scene" role="tab" aria-selected="true">Scene &amp; Layout</button>
+  <button class="mode-btn" data-mode="read" role="tab" aria-selected="false">Signs &amp; Labels</button>
+  <button class="mode-btn" data-mode="ask" role="tab" aria-selected="false">Ask Question</button>
+</div>
+
+<div class="query-bar">
+  <input type="text" id="question-input" class="query-input" placeholder="Optional: ask about what's ahead (or tap mic)…" autocomplete="off">
+  <button id="mic-btn" class="mic-btn" title="Speak Question" aria-label="Speak Question">🎙️</button>
+</div>
+
+<div id="camera-wrap">
+  <div id="webcam-container">
+    <video id="webcam-video" autoplay playsinline muted></video>
+  </div>
+</div>
+
+<div class="action-row">
+  <button id="scan-btn" disabled>Starting camera…</button>
+  <button id="replay-btn" class="replay-btn" disabled title="Repeat last audio guidance" aria-label="Repeat audio">🔊</button>
+</div>
+
+<div id="result-card" aria-live="polite">
+  <div id="caution-banner" class="caution-banner"></div>
+  <div id="result-label">Ready to assist</div>
+  <div id="result-guidance" style="color:var(--muted); font-size:0.88rem;">Choose Scene &amp; Layout, Signs &amp; Labels, or ask a question, then tap Scan.</div>
+  <div id="result-ocr"></div>
+  <div id="result-meta"></div>
+</div>
+
+<div id="status"></div>
+
+<footer>
+  <div class="footer-caption">Offering 3 • Cloud Foundation Models • Token-Metered Situational Guidance</div>
+  <nav class="footer-nav" aria-label="CurrenSee Suite Navigation">
+    <a href="index.html">Local CurrenSee</a>
+    <a href="cloud_currensee.html">Cloud CurrenSee</a>
+    <a href="situational_awareness.html" class="active" aria-current="page">Situational Awareness</a>
+    <a href="settings.html">API Settings</a>
+  </nav>
+  <div class="footer-pitch">
+    <a id="present-link" href="presentation.html">Pitch Deck &amp; How It Works →</a>
+  </div>
+</footer>
+
+<script>
+const SYSTEM_INSTRUCTION = `You are an assistive egocentric visual and situational awareness companion for visually impaired users.
+You analyze a single first-person camera frame (from a smartphone or smart glasses) and return calm, concise, strictly factual audio guidance.
+
+STRICT SAFETY & ZERO-HALLUCINATION RULES:
+1. ONLY DESCRIBE DIRECT VISUAL EVIDENCE: Never invent objects, room layouts, prices, dosages, expiry dates, bus numbers, or text that are blurred, cut off, or outside the frame.
+2. SPATIAL ORIENTATION FORMAT: Use clear first-person clock-face or directional cues ("directly ahead", "on your left at 10 o'clock", "on your right at 2 o'clock", "close in front of the lens") and approximate relative distance ("within arm's reach", "a couple of steps ahead") ONLY when clearly inferable.
+3. MOBILITY & HAZARD GUARDRAIL:
+   - Flag immediate visible obstacles or hazards in "caution_note" (e.g., stairs, step-down, wet floor sign, open doorway edge, hot stove, sharp utensil, vehicle in frame).
+   - NEVER tell a user it is "safe to cross a road" or "clear to walk fast"—a single camera frame has blind spots. Remind briefly to verify with their cane or physical mobility aid whenever stairs, curbs, or traffic appear.
+4. HIGH-STAKES TEXT (MEDICINES, CURRENCY, NUMBERS, SIGNS):
+   - Read visible printed words and numbers verbatim in "visible_text".
+   - If a medicine dosage, expiry date, or sign is partially blurred or occluded, explicitly state in "spoken_guidance" that the label is unclear and ask the user to hold it steadier or closer—NEVER guess missing digits.
+5. VOICE-FIRST BREVITY: Keep "spoken_guidance" to 1 to 3 short, natural sentences suitable for Indian English text-to-speech.`;
+
+const RESPONSE_SCHEMA = {
+  type: "OBJECT",
+  properties: {
+    headline: {
+      type: "STRING",
+      description: "Short 2 to 6 word summary title of what is in view."
+    },
+    has_caution: {
+      type: "BOOLEAN",
+      description: "True if stairs, obstacles, traffic, sharp/hot items, or physical hazards are visible."
+    },
+    caution_note: {
+      type: "STRING",
+      description: "Short hazard alert spoken first if has_caution is true; empty string otherwise."
+    },
+    spoken_guidance: {
+      type: "STRING",
+      description: "1 to 3 concise sentences spoken aloud to orient or answer the user."
+    },
+    visible_text: {
+      type: "STRING",
+      description: "Exact readable text from signs, labels, or documents in view; empty string if none."
+    },
+    clarity: {
+      type: "STRING",
+      enum: ["clear", "partial", "unclear"],
+      description: "Visual clarity of the captured camera frame."
+    }
+  },
+  required: ["headline", "has_caution", "caution_note", "spoken_guidance", "visible_text", "clarity"]
+};
+
+const videoEl = document.getElementById("webcam-video");
+const scanBtn = document.getElementById("scan-btn");
+const replayBtn = document.getElementById("replay-btn");
+const questionInput = document.getElementById("question-input");
+const micBtn = document.getElementById("mic-btn");
+const modeBtns = document.querySelectorAll(".mode-btn");
+
+const cautionBanner = document.getElementById("caution-banner");
+const resultLabel = document.getElementById("result-label");
+const resultGuidance = document.getElementById("result-guidance");
+const resultOcr = document.getElementById("result-ocr");
+const resultMeta = document.getElementById("result-meta");
+const statusEl = document.getElementById("status");
+const keyDot = document.getElementById("key-dot");
+const modelStatusText = document.getElementById("model-status-text");
+
+const captureCanvas = document.createElement("canvas");
+let currentMode = "scene";
+let isScanning = false;
+let cameraReady = false;
+let lastSpokenText = "";
+let voices = [];
+
+function loadVoices() {
+  voices = window.speechSynthesis.getVoices();
+}
+if ("speechSynthesis" in window) {
+  window.speechSynthesis.onvoiceschanged = loadVoices;
+  loadVoices();
+}
+
+function getStoredApiKey() {
+  return (
+    sessionStorage.getItem("currensee_api_key") ||
+    localStorage.getItem("currensee_api_key") ||
+    localStorage.getItem("currensee_gemini_key") ||
+    ""
+  ).trim();
+}
+
+function getStoredModel() {
+  return (
+    localStorage.getItem("currensee_foundation_model") ||
+    localStorage.getItem("currensee_gemini_model") ||
+    "gemini-3.5-flash-lite"
+  ).trim();
+}
+
+function getButtonLabel() {
+  if (currentMode === "read") return "Read Signs & Labels";
+  if (currentMode === "ask" || questionInput.value.trim()) return "Ask About View";
+  return "Scan Surroundings";
+}
+
+function refreshConfigBanner() {
+  const hasKey = Boolean(getStoredApiKey());
+  const model = getStoredModel();
+  if (hasKey) {
+    keyDot.classList.add("ready");
+    modelStatusText.textContent = "Cloud AI Ready • " + model;
+  } else {
+    keyDot.classList.remove("ready");
+    modelStatusText.textContent = "API key not configured";
+  }
+  updateScanButtonState();
+}
+
+function updateScanButtonState() {
+  if (!cameraReady) {
+    scanBtn.disabled = true;
+    scanBtn.textContent = "Starting camera…";
+    return;
+  }
+  if (!getStoredApiKey()) {
+    scanBtn.disabled = false;
+    scanBtn.textContent = "Configure API Key in Settings →";
+    return;
+  }
+  if (!isScanning) {
+    scanBtn.disabled = false;
+    scanBtn.textContent = getButtonLabel();
+  }
+}
+
+modeBtns.forEach(btn => {
+  btn.addEventListener("click", () => {
+    currentMode = btn.dataset.mode;
+    modeBtns.forEach(b => {
+      const active = b === btn;
+      b.classList.toggle("active", active);
+      b.setAttribute("aria-selected", active ? "true" : "false");
+    });
+    if (currentMode === "ask") {
+      questionInput.focus();
+    }
+    updateScanButtonState();
+  });
+});
+
+questionInput.addEventListener("input", () => {
+  if (questionInput.value.trim() && currentMode !== "ask") {
+    currentMode = "ask";
+    modeBtns.forEach(b => b.classList.toggle("active", b.dataset.mode === "ask"));
+  }
+  updateScanButtonState();
+});
+
+questionInput.addEventListener("keydown", (e) => {
+  if (e.key === "Enter") {
+    e.preventDefault();
+    scan();
+  }
+});
+
+const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+let recognition = null;
+if (SpeechRecognition) {
+  recognition = new SpeechRecognition();
+  recognition.lang = "en-IN";
+  recognition.interimResults = false;
+  recognition.maxAlternatives = 1;
+
+  recognition.onstart = () => {
+    micBtn.classList.add("listening");
+    statusEl.textContent = "Listening… speak your question";
+  };
+  recognition.onresult = (event) => {
+    const transcript = event.results?.[0]?.[0]?.transcript || "";
+    if (transcript) {
+      questionInput.value = transcript;
+      currentMode = "ask";
+      modeBtns.forEach(b => b.classList.toggle("active", b.dataset.mode === "ask"));
+      updateScanButtonState();
+      statusEl.textContent = `Heard: "${transcript}"`;
+    }
+  };
+  recognition.onerror = () => {
+    micBtn.classList.remove("listening");
+    statusEl.textContent = "Voice input unavailable — type question or tap Scan";
+  };
+  recognition.onend = () => {
+    micBtn.classList.remove("listening");
+  };
+}
+
+micBtn.addEventListener("click", () => {
+  if (!recognition) {
+    statusEl.textContent = "Speech recognition not supported in this browser — please type your question.";
+    questionInput.focus();
+    return;
+  }
+  try {
+    window.speechSynthesis.cancel();
+    recognition.start();
+  } catch (_) {
+    recognition.stop();
+  }
+});
+
+async function initCamera() {
+  try {
+    statusEl.textContent = "Requesting camera access…";
+    const stream = await navigator.mediaDevices.getUserMedia({
+      video: {
+        facingMode: { ideal: "environment" },
+        width: { ideal: 800 },
+        height: { ideal: 800 }
+      },
+      audio: false
+    });
+    videoEl.srcObject = stream;
+    await videoEl.play();
+    cameraReady = true;
+    statusEl.textContent = getStoredApiKey() ? "Ready" : "Open API Settings to configure your cloud key";
+    updateScanButtonState();
+  } catch (err) {
+    console.error(err);
+    statusEl.textContent = "Camera Error: " + err.message + " (check HTTPS / camera permission)";
+  }
+}
+
+function captureFrameBase64() {
+  const vw = videoEl.videoWidth || 720;
+  const vh = videoEl.videoHeight || 720;
+  const side = Math.min(vw, vh);
+  const sx = Math.floor((vw - side) / 2);
+  const sy = Math.floor((vh - side) / 2);
+
+  const targetSize = Math.min(768, side);
+  captureCanvas.width = targetSize;
+  captureCanvas.height = targetSize;
+  const ctx = captureCanvas.getContext("2d");
+  ctx.drawImage(videoEl, sx, sy, side, side, 0, 0, targetSize, targetSize);
+
+  const dataUrl = captureCanvas.toDataURL("image/jpeg", 0.86);
+  return dataUrl.split(",")[1];
+}
+
+function buildUserTaskPrompt() {
+  const customQ = questionInput.value.trim();
+  if (customQ) {
+    return `USER QUESTION: "${customQ}". Answer this question strictly using only what is visible in the camera frame, include spatial position (left/center/right or clock-face), and note if anything needed to answer is out of view or blurry.`;
+  }
+  if (currentMode === "read") {
+    return "MODE: SIGNS & LABELS READING. Read aloud the key visible signs, shopboards, product/medicine labels, denominations, or printed text in order of prominence. State clearly if any critical text or number is cut off or blurry.";
+  }
+  return "MODE: EGOCENTRIC SCENE & SPATIAL ORIENTATION. Describe the immediate layout ahead for a visually impaired person: key objects, doorways, seating, counters, people, or obstacles using left/center/right or clock-face positions.";
+}
+
+async function scan() {
+  if (isScanning || !cameraReady) return;
+  const apiKey = getStoredApiKey();
+  if (!apiKey) {
+    window.location.href = "settings.html?return=situational_awareness.html";
+    return;
+  }
+
+  isScanning = true;
+  scanBtn.disabled = true;
+  scanBtn.textContent = "Analyzing view…";
+  statusEl.textContent = "Processing scene with multimodal foundation model…";
+
+  try {
+    const base64Jpeg = captureFrameBase64();
+    const modelId = getStoredModel();
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelId)}:generateContent`;
+
+    const payload = {
+      systemInstruction: {
+        parts: [{ text: SYSTEM_INSTRUCTION }]
+      },
+      contents: [
+        {
+          role: "user",
+          parts: [
+            {
+              inlineData: {
+                mimeType: "image/jpeg",
+                data: base64Jpeg
+              }
+            },
+            {
+              text: buildUserTaskPrompt()
+            }
+          ]
+        }
+      ],
+      generationConfig: {
+        temperature: 0.1,
+        topP: 0.2,
+        maxOutputTokens: 450,
+        responseMimeType: "application/json",
+        responseSchema: RESPONSE_SCHEMA
+      }
+    };
+
+    const res = await fetch(endpoint, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-goog-api-key": apiKey
+      },
+      body: JSON.stringify(payload)
+    });
+
+    if (!res.ok) {
+      let errDetail = `HTTP ${res.status}`;
+      try {
+        const errJson = await res.json();
+        if (errJson.error && errJson.error.message) {
+          errDetail = errJson.error.message;
+        }
+      } catch (_) {}
+      throw new Error(errDetail);
+    }
+
+    const data = await res.json();
+    const parts = data?.candidates?.[0]?.content?.parts || [];
+    const textPart = parts.find(p => typeof p.text === "string" && !p.thought) || parts[0];
+    if (!textPart || !textPart.text) {
+      throw new Error("Empty response from cloud model.");
+    }
+
+    const parsed = JSON.parse(textPart.text);
+    const usage = data?.usageMetadata;
+
+    if (parsed.has_caution && parsed.caution_note) {
+      cautionBanner.textContent = "⚠️ Caution: " + parsed.caution_note;
+      cautionBanner.classList.add("visible");
+    } else {
+      cautionBanner.textContent = "";
+      cautionBanner.classList.remove("visible");
+    }
+
+    resultLabel.textContent = parsed.headline || "Scene Guidance";
+    resultGuidance.style.color = "var(--text)";
+    resultGuidance.textContent = parsed.spoken_guidance || "Could not interpret view clearly. Please try again.";
+
+    if (parsed.visible_text && parsed.visible_text.trim()) {
+      resultOcr.style.display = "block";
+      resultOcr.textContent = "Visible Text: " + parsed.visible_text.trim();
+    } else {
+      resultOcr.style.display = "none";
+      resultOcr.textContent = "";
+    }
+
+    const tokenInfo = usage?.totalTokenCount ? ` • ${usage.totalTokenCount} tokens metered` : "";
+    resultMeta.textContent = `Frame clarity: ${parsed.clarity || "clear"}${tokenInfo}`;
+
+    const fullSpeech = (parsed.has_caution && parsed.caution_note)
+      ? `Caution. ${parsed.caution_note}. ${parsed.spoken_guidance}`
+      : parsed.spoken_guidance;
+
+    lastSpokenText = fullSpeech;
+    replayBtn.disabled = !lastSpokenText;
+    speak(fullSpeech);
+
+    statusEl.textContent = "Ready";
+  } catch (err) {
+    console.error(err);
+    statusEl.textContent = "API Error: " + err.message;
+    speak("Guidance scan failed. Please check API settings or internet connection.");
+  } finally {
+    isScanning = false;
+    updateScanButtonState();
+  }
+}
+
+function speak(text) {
+  if (!("speechSynthesis" in window) || !text) return;
+  window.speechSynthesis.cancel();
+  const prefLang = localStorage.getItem("currensee_voice_lang") || "en-IN";
+  const prefRate = parseFloat(localStorage.getItem("currensee_voice_rate") || "0.95");
+  const utter = new SpeechSynthesisUtterance(text);
+  utter.rate = Number.isFinite(prefRate) ? prefRate : 0.95;
+  utter.lang = prefLang;
+  const matchVoice = voices.find(v => v.lang === prefLang) || voices.find(v => v.lang === "en-IN") || voices.find(v => v.lang && v.lang.startsWith("en"));
+  if (matchVoice) utter.voice = matchVoice;
+  window.speechSynthesis.speak(utter);
+}
+
+scanBtn.addEventListener("click", scan);
+replayBtn.addEventListener("click", () => {
+  if (lastSpokenText) speak(lastSpokenText);
+});
+
+window.addEventListener("pageshow", refreshConfigBanner);
+window.addEventListener("load", () => {
+  refreshConfigBanner();
+  initCamera();
+});
+</script>
+
+</body>
+</html>
